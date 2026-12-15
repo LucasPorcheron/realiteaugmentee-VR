@@ -65,6 +65,15 @@ public class GuideFrame : MonoBehaviour
         var sim = paper.Simulation;
         float y = height + 0.0005f;
 
+        // Étapes 4 et 5 : la feuille est déjà pliée. On montre en trait blanc où poser l'avion
+        // (sa forme avant ce pli), pour que les traits bleus retombent bien dessus.
+        if (step >= 3)
+        {
+            var place = new List<Vector3>();
+            foreach (var p in sim.OutlineAfter(step - 1)) place.Add(new Vector3(p.x, y, p.y));
+            DashedLine.DrawLoop(stepRoot, place, frameColor, lineMaterial, lineWidth * 1.2f, 0.008f, 0.005f);
+        }
+
         // silhouette attendue après cette étape
         var outline = sim.OutlineAfter(step);
         var pts = new List<Vector3>();

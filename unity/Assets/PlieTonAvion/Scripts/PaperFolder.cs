@@ -182,6 +182,15 @@ public class PaperFolder : MonoBehaviour
         }
         Apply(moving);
         ShowFoldLine(lineFold);
+
+        // Quand un rabat passe « en dessous » (étapes 4 et 5), il ne doit pas traverser la table :
+        // on soulève la feuille juste assez, comme quand on la tient en l'air pour plier.
+        if (mode != Mode.Finished)
+        {
+            float minY = 0f;
+            foreach (var v in views) foreach (var p in v.vertices) minY = Mathf.Min(minY, p.y);
+            modelRoot.localPosition = Vector3.up * -minY;
+        }
     }
 
     void Apply(List<int> moving)

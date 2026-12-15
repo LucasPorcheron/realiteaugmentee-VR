@@ -202,7 +202,7 @@ FOLDS.forEach((F, k) => {
   // hauteur de l'axe : la partie pliée se pose au-dessus (ou au-dessous) de la pile
   let top=-1e9, bot=1e9, mTop=-1e9, mBot=1e9;
   for(const fc of facets){ for(const v of worldPts(fc,prog)){ top=Math.max(top,v.y); bot=Math.min(bot,v.y); if(moving.includes(fc)){mTop=Math.max(mTop,v.y); mBot=Math.min(mBot,v.y);} } }
-  const h = F.dir==='up' ? (top+GAP+mBot)/2 : (bot-GAP+mTop)/2;
+  const h = F.dir==='up' ? (top+GAP+mTop)/2 : (bot-GAP+mBot)/2;
   const p = A.clone(); p.y = h;
   const ax = {p, d, ang:Math.PI, back:!!F.back, seg:[A.clone().setY(h), B.clone().setY(h)]};
   // sens de rotation : vers le haut ou vers le bas

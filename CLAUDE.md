@@ -35,7 +35,8 @@ guidé par une feuille virtuelle animée posée sur la vraie feuille.
 - Animations du pliage : **calculées par le code** (`PaperFolder.cs` + `FoldSimulation.cs`, portage C# de la maquette 3D,
   vérifié identique). Plus besoin de Blender. Plan B seulement : modèle Blender → FBX.
 - C# pour la logique (un `StepManager` simple, pas d'architecture compliquée).
-- Dépôt : https://github.com/LucasPorcheron/realiteaugmentee-VR
+- Dépôt : https://github.com/LucasPorcheron/realiteaugmentee-VR (privé). Docs + kit sur la branche par défaut ;
+  **projet Unity complet sur la branche `projet-unity`** (sur le Mac : `~/UnityProjects/PlieTonAvion`, déjà relié à cette branche).
 
 ## Sur la table : cadre + modèle (choix du 14 déc.)
 - **Au centre, un cadre A4 en pointillés** (coins marqués) : l'utilisateur y pose sa **vraie feuille**. Pour l'étape en cours,

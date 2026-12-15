@@ -21,7 +21,7 @@ public static class DashedLine
             }
             baseMaterial = fallback;
         }
-        string key = baseMaterial.GetInstanceID() + "_" + ColorUtility.ToHtmlStringRGBA(color);
+        string key = baseMaterial.GetHashCode() + "_" + ColorUtility.ToHtmlStringRGBA(color);
         if (!cache.TryGetValue(key, out var m) || m == null)
         {
             m = new Material(baseMaterial) { color = color };

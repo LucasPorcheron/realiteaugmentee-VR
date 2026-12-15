@@ -177,6 +177,8 @@ public class FoldSimulation
         facets.AddRange(next);
 
         // Hauteur de l'axe : la partie pliée vient se poser au-dessus (ou en dessous) de la pile.
+        // Le pli retourne la partie qui bouge : son haut (mTop) devient son bas. Pour qu'elle passe
+        // entièrement au-dessus de la pile, c'est mTop qui doit arriver sur « top » (et mBot sur « bot » en dessous).
         float top = -1e9f, bot = 1e9f, mTop = -1e9f, mBot = 1e9f;
         Vector3 center = Vector3.zero; int count = 0;
         foreach (var fc in facets)
@@ -189,7 +191,7 @@ public class FoldSimulation
                 if (isMoving) { mTop = Mathf.Max(mTop, v.y); mBot = Mathf.Min(mBot, v.y); center += v; count++; }
             }
         }
-        float hAxis = f.up ? (top + FoldingData.Gap + mBot) / 2f : (bot - FoldingData.Gap + mTop) / 2f;
+        float hAxis = f.up ? (top + FoldingData.Gap + mTop) / 2f : (bot - FoldingData.Gap + mBot) / 2f;
         Vector3 p0 = new Vector3(A.x, hAxis, A.z);
         var ax = new Axis
         {

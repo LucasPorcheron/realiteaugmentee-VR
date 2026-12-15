@@ -28,8 +28,8 @@ public static class FoldingData
         "Ce pli du milieu sert de repère pour toute la suite.",
         "Les bords du haut doivent toucher exactement la ligne du milieu.",
         "La pointe devient plus fine : ce sera le nez de l'avion.",
-        "Retourne la feuille si besoin, puis referme-la le long du pli du milieu.",
-        "Aligne le bord de l'aile avec le bas de l'avion, des deux côtés.",
+        "Replie la moitié gauche dessous : l'avion plié reste dans la moitié droite du cadre, le nez en haut.",
+        "Pose l'avion dans la forme blanche (pli du milieu sur le trait central, nez en haut), puis plie sur le trait bleu.",
     };
 
     public static int StepCount => Titles.Length;
@@ -50,7 +50,10 @@ public static class FoldingData
     // ---------- Géométrie (en mètres) ----------
     public const float W = 0.21f;      // largeur A4
     public const float H = 0.297f;     // hauteur A4
-    public const float Wing = 0.028f;  // largeur du corps de l'avion (pli des ailes)
+    // Pli des ailes : il part du nez et descend en biais vers l'arrière, de façon que le bord de l'aile
+    // vienne exactement sur le bas de l'avion (la quille), comme dans le vrai pliage.
+    public const float NoseBody = 0.006f;     // largeur du corps au nez
+    public const float TailBody = W / 4f;     // largeur du corps à l'arrière (moitié de la demi-feuille)
     public const float Gap = 0.0006f;  // petit écart entre les couches de papier (évite le scintillement)
 
     // Où le 2e pli en biais touche le bord de la feuille (pente de 22,5°).
@@ -78,8 +81,8 @@ public static class FoldingData
         new Fold { a = new Vector2(0, H), b = new Vector2(W / 2, YL3), side = new Vector2(W / 2 - 0.002f, YL3 + 0.03f) },             // 3 bord droit
         new Fold { a = new Vector2(0, H), b = new Vector2(-W / 2, YL3), side = new Vector2(-W / 2 + 0.002f, YL3 + 0.03f) },           // 4 bord gauche
         new Fold { a = new Vector2(0, H), b = new Vector2(0, 0), side = new Vector2(-0.05f, 0.10f), up = false },                     // 5 plier en deux (dessous)
-        new Fold { a = new Vector2(Wing, H), b = new Vector2(Wing, 0), side = new Vector2(Wing + 0.03f, 0.03f), up = true, half = 1 },  // 6 aile du dessus
-        new Fold { a = new Vector2(Wing, H), b = new Vector2(Wing, 0), side = new Vector2(Wing + 0.03f, 0.03f), up = false, half = -1 },// 7 aile du dessous
+        new Fold { a = new Vector2(NoseBody, H), b = new Vector2(TailBody, 0), side = new Vector2(0.09f, 0.02f), up = true, half = 1 },   // 6 aile du dessus
+        new Fold { a = new Vector2(NoseBody, H), b = new Vector2(TailBody, 0), side = new Vector2(0.09f, 0.02f), up = false, half = -1 },  // 7 aile du dessous
         new Fold { reuse = 6, k = -0.5f },                                                                                            // 8 ouvrir aile 1
         new Fold { reuse = 7, k = -0.5f },                                                                                            // 9 ouvrir aile 2
     };

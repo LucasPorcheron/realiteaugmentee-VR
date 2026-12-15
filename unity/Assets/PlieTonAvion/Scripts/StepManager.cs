@@ -144,8 +144,8 @@ public class StepManager : MonoBehaviour
         SetActive(hideDuringTraining, true);
         ShowGroup(startGroup);
         if (farTitle) farTitle.text = "Formation pliage";
-        if (farInstruction) farInstruction.text = "Pose ta feuille A4 dans le cadre en pointillés, puis appuie sur Lancer.";
-        if (farTip) farTip.text = "Astuce : pince la poignée orange pour déplacer le cadre sur la table.";
+        if (farInstruction) farInstruction.text = "Le cadre va se poser sur la table devant toi. Ensuite, pose ta feuille dedans et appuie sur Lancer.";
+        if (farTip) farTip.text = "";
         if (chronoText) chronoText.text = "0:00";
         SetProgress(0f);
         RefreshRows();
