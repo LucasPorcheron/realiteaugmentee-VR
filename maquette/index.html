@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plie ton avion – maquette</title>
+<meta name="claude:search" content="Maquette web interactive d'une application de réalité mixte pour casque Meta Quest qui guide le pliage d'un avion en papier. Scène en 3D où l'on tourne la tête, zoome et se déplace. Deux panneaux flottants : au fond la liste des étapes, devant à portée de main les boutons et le chrono ; on peut les déplacer et les redimensionner à la souris comme avec les mains dans le casque. La vraie feuille se pose dans un cadre en pointillés où s'affichent les traits de pli, et un modèle animé sur le côté montre chaque pli, puis un écran de fin affiche l'avion et le temps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4f6fa;--mute:#b7bfcc;--acc:#4da3ff;--ok:#52d38a;--panel:rgba(22,26,34,.8)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d1b19;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+.view{position:relative;height:100vh;min-height:600px;overflow:hidden;touch-action:none;perspective:1000px;background:#4a4641;cursor:grab}
+.view.orbit{cursor:grabbing}
+#world{position:absolute;left:50%;top:60%;width:0;height:0;transform-style:preserve-3d}
+#world>*{position:absolute}
+#wall{left:-3000px;top:-1800px;width:6000px;height:1800px;transform:translateZ(-1200px);background:linear-gradient(#55514b,#8b867d 75%,#77726a)}
+#desk{left:-3000px;top:-900px;width:6000px;height:1800px;transform:translateZ(-300px) rotateX(90deg);
+ background:repeating-linear-gradient(92deg,rgba(255,255,255,.04) 0 3px,transparent 3px 11px),repeating-linear-gradient(88deg,rgba(0,0,0,.06) 0 2px,transparent 2px 17px),linear-gradient(#5a4330,#7a5a3d 60%,#5e4430)}
+#guideObj{left:-170px;top:-225px;width:340px;height:450px;transform:translateY(-1px) rotateX(90deg)}
+#paperObj{left:-125px;top:-165px;width:250px;height:330px;transform:translate3d(330px,-2px,-40px) rotateX(90deg) rotateZ(-10deg)}
+#endObj{left:-200px;top:-130px;width:400px;height:260px;display:none}
+.camctl{position:absolute;right:14px;bottom:42px;z-index:6;display:flex;gap:8px}
+.camctl button{min-height:44px;min-width:44px;padding:0 14px;font-size:15px;background:rgba(0,0,0,.55)}
+.view::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 120px 30px rgba(0,0,0,.6);pointer-events:none;z-index:5}
+.tag{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.5);color:#e8e8e8;font-size:13px;padding:5px 14px;border-radius:99px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.foot{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:13px;color:rgba(255,255,255,.75);z-index:6;padding:0 12px}
+
+#paper{width:100%;height:100%;overflow:visible}
+#endObj svg{width:100%;animation:fly 3.2s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translate(0,0) rotate(-6deg)}50%{transform:translate(18px,-16px) rotate(-2deg)}}
+
+/* Panneaux flottants (déplaçables / redimensionnables) */
+.win{left:0;top:0;transform-origin:0 0;cursor:default;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);border-radius:26px;padding:10px 22px 22px;box-shadow:0 30px 60px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none}
+.win.far{width:380px;opacity:.93;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+.win.near{width:330px;z-index:4}
+.win.active{outline:2px solid rgba(77,163,255,.7)}
+.grab{display:flex;justify-content:center;align-items:center;gap:8px;height:30px;margin:0 -8px 8px;cursor:grab;touch-action:none;color:var(--mute);font-size:12px}
+.grab::before{content:"";width:64px;height:6px;border-radius:9px;background:rgba(255,255,255,.35)}
+.grab:active{cursor:grabbing}
+.size{position:absolute;right:-6px;bottom:-6px;width:34px;height:34px;cursor:nwse-resize;touch-action:none;display:grid;place-items:center}
+.size::before{content:"";width:16px;height:16px;border-right:4px solid rgba(255,255,255,.55);border-bottom:4px solid rgba(255,255,255,.55);border-radius:0 0 8px 0}
+.kind{font-size:12px;color:var(--acc);font-weight:600;margin:0 0 2px}
+
+h1{font-size:28px;line-height:1.05;margin:0 0 4px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:3px}
+li{display:flex;gap:12px;align-items:center;padding:8px 12px;border-radius:14px;color:var(--mute);font-size:15px}
+li .box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:14px;font-weight:700}
+li.done{color:var(--ink)}li.done .box{background:var(--ok);border-color:var(--ok);color:#06210f}
+li.cur{background:rgba(77,163,255,.18);color:var(--ink);font-weight:600}li.cur .box{border-color:var(--acc)}
+.instr{background:rgba(255,255,255,.07);border-radius:16px;padding:12px 14px;font-size:16px}
+.instr small{display:block;color:var(--acc);font-weight:600;font-size:13px;margin-bottom:2px}
+
+button{font:600 17px Inter,system-ui,sans-serif;border:0;border-radius:99px;min-height:52px;padding:0 20px;cursor:pointer;color:#fff;background:var(--acc);transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.1)}button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.ghost{background:rgba(255,255,255,.13)}
+button:disabled{opacity:.35;cursor:default}
+.big{width:100%;font-size:20px;min-height:60px}
+.row{display:flex;gap:10px;margin-top:10px}.row button{flex:1}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:15px;color:var(--mute)}
+.clock{font-variant-numeric:tabular-nums;font-size:26px;font-weight:700;color:var(--ink)}
+.bar{height:6px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.times{list-style:none;margin:10px 0 0;padding:0;font-size:12px;line-height:1.35;color:var(--mute);display:grid;gap:2px;text-align:left}
+.times li{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.times li.slow{color:#ffb36b;font-weight:600}
+.instr em{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.big-time{font-size:44px;font-weight:700;line-height:1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+@media(max-width:820px){.foot{font-size:11px}.camctl{bottom:74px}}
+@media(prefers-reduced-motion:reduce){#endObj svg{animation:none}}
+</style>
+</head>
+<body>
+<main class="view" id="view">
+  <div class="tag">Maquette web · aperçu sur Meta Quest 3S (passthrough simulé)</div>
+
+  <div id="world">
+    <div id="wall"></div>
+    <div id="desk"></div>
+    <div id="guideObj"><svg id="guide" viewBox="-30 -30 270 357" aria-label="Cadre où poser la vraie feuille, avec les traits de pli"></svg></div>
+    <div id="paperObj"><svg id="paper" viewBox="-30 -30 270 357" aria-label="Modèle animé du pli"></svg></div>
+    <div id="endObj">
+      <svg viewBox="0 0 400 260" aria-label="Avion en papier terminé">
+        <polygon points="20,150 390,40 170,175" fill="#fbfaf5" stroke="#9aa1ad" stroke-width="1.5"/>
+        <polygon points="390,40 170,175 190,215" fill="#dfe4ec" stroke="#9aa1ad" stroke-width="1.5"/>
+        <polygon points="390,40 190,215 150,200" fill="#c9d0db" stroke="#9aa1ad" stroke-width="1.5"/>
+        <polygon points="20,150 170,175 150,200" fill="#eef0f4" stroke="#9aa1ad" stroke-width="1.5"/>
+      </svg>
+    </div>
+  <!-- Panneau du fond : toutes les étapes -->
+  <section class="win far" id="far" aria-live="polite">
+    <div class="grab" title="Glisser pour déplacer"></div>
+    <p class="kind">Panneau du fond · étapes</p>
+    <h1 id="far-title">Formation pliage</h1>
+    <p class="sub" id="far-sub">Avion en papier · 5 étapes · environ 3 minutes</p>
+    <ol id="list"></ol>
+    <div class="instr"><small id="i-title">Avant de commencer</small><span id="i-text">Posez votre feuille A4 dans le cadre en pointillés. Le modèle animé à côté montre chaque pli.</span><em id="i-tip"></em></div>
+    <div class="size" title="Glisser pour redimensionner"></div>
+  </section>
+
+  <!-- Panneau proche : à portée de main -->
+  <section class="win near" id="near">
+    <div class="grab" title="Glisser pour déplacer"></div>
+    <p class="kind">Panneau à portée de main · commandes</p>
+
+    <div id="n-start">
+      <div class="top"><span>Prêt ?</span><span class="clock">00:00</span></div>
+      <button class="big" id="b-start">Lancer</button>
+    </div>
+
+    <div id="n-steps" class="hidden">
+      <div class="top"><span id="count">Étape 1 sur 5</span><span class="clock" id="clock">00:00</span></div>
+      <div class="bar"><i id="prog" style="width:0"></i></div>
+      <div class="row"><button class="ghost" id="b-prev">Précédent</button><button id="b-next">Suivant</button></div>
+      <div class="row"><button class="ghost" id="b-first">Début</button><button class="ghost" id="b-end">Fin</button></div>
+    </div>
+
+    <div id="n-end" class="hidden">
+      <div class="top"><span>Temps total</span></div>
+      <div class="big-time" id="t-final">00:00</div>
+      <p class="sub" id="t-try">Avion terminé, bravo !</p>
+      <button class="big" id="b-restart">Recommencer</button>
+      <ul class="times" id="t-steps" aria-label="Temps par étape"></ul>
+    </div>
+    <div class="size" title="Glisser pour redimensionner"></div>
+  </section>
+  </div>
+
+  <div class="camctl"><button id="z-out" aria-label="Dézoomer">−</button><button id="z-in" aria-label="Zoomer">+</button><button id="z-reset">Recentrer</button></div>
+  <div class="foot">Glisser dans le décor = tourner la tête · molette ou + / − = avancer, reculer · clic droit ou Maj + glisser = se décaler · barre d'un panneau = le déplacer · coin = le redimensionner</div>
+</main>
+<script>
+{
+// ---------- Données des étapes (mêmes textes que docs/PROJET.md) ----------
+const STEPS = [
+  {t:"Pli central", d:"Pliez la feuille en deux dans la longueur, marquez bien le pli, puis dépliez-la."},
+  {t:"Les coins", d:"Rabattez les deux coins du haut vers le pli central pour former une pointe."},
+  {t:"Les bords", d:"Rabattez à nouveau les deux bords obliques vers le pli central."},
+  {t:"En deux", d:"Pliez l'avion en deux le long du pli central, les rabats à l'extérieur."},
+  {t:"Les ailes", d:"Rabattez chaque aile vers le bas en suivant le bord du fuselage, puis ouvrez-les à plat."}
+];
+const TIPS = [
+  "Ce pli du milieu sert de repère pour toute la suite.",
+  "Les bords du haut doivent toucher exactement la ligne du milieu.",
+  "La pointe devient plus fine : ce sera le nez de l'avion.",
+  "Retournez la feuille si besoin, puis refermez-la le long du pli du milieu.",
+  "Alignez le bord de l'aile avec le bas de l'avion, des deux côtés."
+];
+
+// ---------- Simulation de pliage 2D (feuille A4 en mm, pointe en haut) ----------
+const W = 210, H = 297, C = 105, Y3 = 105 / Math.tan(Math.PI / 8); // 253.5
+// Chaque pli : ligne A-B, point "ref" du côté qui bouge, under = passe dessous, back = déplier ensuite
+const FOLDS = [
+  [{a:[C,0], b:[C,H], ref:[W,150], back:true}],
+  [{a:[C,0], b:[0,C], ref:[0,0]}, {a:[C,0], b:[W,C], ref:[W,0]}],
+  [{a:[C,0], b:[0,Y3], ref:[0,C]}, {a:[C,0], b:[W,Y3], ref:[W,C]}],
+  [{a:[C,0], b:[C,H], ref:[0,150], under:true}],
+  [{a:[C+10,0], b:[C+38,H], ref:[W,280]}]
+];
+
+const cross = (a,b,p) => (b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0]);
+
+// Découpe un polygone convexe : garde les points où f(p) >= 0
+function clip(pts, f) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i+1) % pts.length], fp = f(p), fq = f(q);
+    if (fp >= 0) out.push(p);
+    if ((fp > 0 && fq < 0) || (fp < 0 && fq > 0)) {
+      const k = fp / (fp - fq);
+      out.push([p[0] + (q[0]-p[0])*k, p[1] + (q[1]-p[1])*k]);
+    }
+  }
+  return out.length >= 3 ? out : null;
+}
+
+// Position d'un point qui tourne autour de la ligne a-b (t = 0 à plat, t = 1 retourné)
+function rot(p, a, b, t) {
+  const dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L;
+  const s = (p[0]-a[0])*ux + (p[1]-a[1])*uy, fx = a[0] + ux*s, fy = a[1] + uy*s;
+  const c = Math.cos(Math.PI * t);
+  return [fx + (p[0]-fx)*c, fy + (p[1]-fy)*c];
+}
+
+// Applique un pli (t de 0 à 1) à un état = liste de couches {pts, z, back}
+function fold(state, F, t) {
+  const sgn = Math.sign(cross(F.a, F.b, F.ref));
+  const f = p => cross(F.a, F.b, p) * sgn;
+  const zs = state.map(l => l.z), maxZ = Math.max(...zs), minZ = Math.min(...zs);
+  const out = [];
+  for (const l of state) {
+    const stay = clip(l.pts, p => -f(p)), move = clip(l.pts, f);
+    if (stay) out.push({pts: stay, z: l.z, back: l.back});
+    if (move) {
+      const c = Math.cos(Math.PI * t);
+      const z = t < .5 ? l.z : (F.under ? minZ - 1 - (l.z - minZ) : maxZ + 1 + (maxZ - l.z));
+      out.push({pts: move.map(p => rot(p, F.a, F.b, t)), z, back: c < 0 ? !l.back : l.back, moving: true});
+    }
+  }
+  return out;
+}
+
+const START = [{pts: [[0,0],[W,0],[W,H],[0,H]], z: 0, back: false}];
+// États figés après chaque étape
+const STATES = [START];
+for (const folds of FOLDS) {
+  let s = STATES[STATES.length-1];
+  for (const F of folds) if (!F.back) s = fold(s, F, 1).map(l => ({pts: l.pts, z: l.z, back: l.back}));
+  STATES.push(s);
+}
+
+// ---------- Dessin SVG ----------
+const svg = document.getElementById('paper');
+const poly = (pts, attrs) => `<polygon points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" ${attrs}/>`;
+
+function frame(step, t) {
+  // Étape "step" en cours, avancement t (0..1) ; renvoie le SVG
+  let s = STATES[step];
+  const folds = FOLDS[step], n = folds.length;
+  let active = null;
+  for (let k = 0; k < n; k++) {
+    const F = folds[k], tk = Math.min(1, Math.max(0, t * n - k));
+    if (!active && tk < 1) active = F;           // pli montré par la ligne bleue
+    if (tk <= 0) break;
+    s = fold(s, F, F.back ? (tk < .5 ? tk * 2 : 2 - tk * 2) : tk);
+  }
+  s = [...s].sort((a,b) => a.z - b.z);
+  let html = '';
+  // Feuille réelle (repère sous la feuille virtuelle)
+  for (const l of s) html += poly(l.pts, `fill="${l.back ? '#dde3ec' : '#fbfaf5'}" stroke="#9ba3b0" stroke-width=".9" stroke-linejoin="round"`);
+  // Plis déjà marqués
+  if (step >= 1 && step <= 2) html += `<line x1="${C}" y1="0" x2="${C}" y2="${H}" stroke="#b9c0cc" stroke-width=".8"/>`;
+  // Ligne de pli + flèche du pli en cours
+  const F = active || folds[0];
+  const dx = F.b[0]-F.a[0], dy = F.b[1]-F.a[1], L = Math.hypot(dx,dy);
+  const ext = 18, x1 = F.a[0]-dx/L*ext, y1 = F.a[1]-dy/L*ext, x2 = F.b[0]+dx/L*ext, y2 = F.b[1]+dy/L*ext;
+  html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2f8cff" stroke-width="2.4" stroke-dasharray="7 6"/>`;
+  const from = F.ref.map((v,i) => v*.55 + (i ? (F.a[1]+F.b[1])/2 : (F.a[0]+F.b[0])/2)*.45), to = rot(from, F.a, F.b, 1);
+  const mx = (from[0]+to[0])/2 + dx/L*28, my = (from[1]+to[1])/2 + dy/L*28;
+  html += `<path d="M${from[0]},${from[1]} Q${mx},${my} ${to[0]},${to[1]}" fill="none" stroke="#ff7a3d" stroke-width="3" marker-end="url(#ah)" opacity="${t < .08 || t > .92 ? 1 : .5}"/>`;
+  html += `<text x="${W/2}" y="${H+22}" text-anchor="middle" fill="#fff" font-size="15" font-weight="600" font-family="Inter,sans-serif">Modèle</text>`;
+  return `<defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff7a3d"/></marker></defs>` + html;
+}
+
+// Cadre au centre : la vraie feuille se pose ici, on n'affiche que les pointillés et les traits de pli
+function guide(step, label) {
+  const ink = 'rgba(255,255,255,.85)';
+  let h = `<defs><marker id="ah2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff7a3d"/></marker></defs>`;
+  h += `<rect x="-3" y="-3" width="${W+6}" height="${H+6}" rx="3" fill="rgba(255,255,255,.04)" stroke="${ink}" stroke-width="1.6" stroke-dasharray="6 5"/>`;
+  for (const [x, y, sx, sy] of [[-3,-3,1,1],[W+3,-3,-1,1],[-3,H+3,1,-1],[W+3,H+3,-1,-1]])
+    h += `<path d="M${x},${y+sy*22} L${x},${y} L${x+sx*22},${y}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`;
+  if (step >= 0 && step < STEPS.length) {
+    // Silhouette attendue de la feuille au début de l'étape
+    for (const l of STATES[step]) h += poly(l.pts, `fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1" stroke-dasharray="2 3"`);
+    for (const F of FOLDS[step]) {
+      const dx = F.b[0]-F.a[0], dy = F.b[1]-F.a[1], L = Math.hypot(dx,dy), e = 14;
+      h += `<line x1="${F.a[0]-dx/L*e}" y1="${F.a[1]-dy/L*e}" x2="${F.b[0]+dx/L*e}" y2="${F.b[1]+dy/L*e}" stroke="#2f8cff" stroke-width="3" stroke-dasharray="8 6"/>`;
+      const from = F.ref.map((v,i) => v*.55 + (i ? (F.a[1]+F.b[1])/2 : (F.a[0]+F.b[0])/2)*.45), to = rot(from, F.a, F.b, 1);
+      const mx = (from[0]+to[0])/2 + dx/L*28, my = (from[1]+to[1])/2 + dy/L*28;
+      h += `<path d="M${from[0]},${from[1]} Q${mx},${my} ${to[0]},${to[1]}" fill="none" stroke="#ff7a3d" stroke-width="3" marker-end="url(#ah2)"/>`;
+    }
+  }
+  h += `<text x="${W/2}" y="${H+22}" text-anchor="middle" fill="#fff" font-size="13" font-weight="600" font-family="Inter,sans-serif">${label || 'Posez votre feuille A4 ici'}</text>`;
+  return h;
+}
+
+function still(step) {
+  const s = [...STATES[step]].sort((a,b) => a.z - b.z);
+  return     s.map(l => poly(l.pts, `fill="${l.back ? '#dde3ec' : '#fbfaf5'}" stroke="#9ba3b0" stroke-width=".9"`)).join('') +
+    `<text x="${W/2}" y="${H+22}" text-anchor="middle" fill="#fff" font-size="15" font-weight="600" font-family="Inter,sans-serif">Modèle</text>`;
+}
+
+// ---------- Boucle d'animation : le pli en cours se rejoue en boucle ----------
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur = -1, t0 = 0, raf = 0;
+const PLAY = 2400, HOLD = 1100;
+function tick(now) {
+  if (cur < 0 || cur >= STEPS.length) return;
+  const e = (now - t0) % (PLAY + HOLD + 500);
+  const t = reduce ? 1 : e < 500 ? 0 : Math.min(1, (e - 500) / PLAY);
+  const ease = t < .5 ? 2*t*t : 1 - (-2*t + 2)**2 / 2;
+  svg.innerHTML = frame(cur, ease);
+  raf = requestAnimationFrame(tick);
+}
+
+// ---------- Interface ----------
+const $ = id => document.getElementById(id);
+let startTime = 0, clockTimer = 0, actx = null;
+const fmt = ms => { const s = Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+
+function beep(freq, dur, type) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(.18, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+const click = () => beep(1250, .07, 'square');
+const success = () => { beep(660,.15); setTimeout(() => beep(880,.15),130); setTimeout(() => beep(1320,.3),260); };
+
+function renderList(upto) {
+  $('list').innerHTML = STEPS.map((s, i) => {
+    const c = i < upto ? 'done' : i === upto ? 'cur' : '';
+    return `<li class="${c}"><span class="box">${i < upto ? '✓' : ''}</span>Étape ${i+1} · ${s.t}</li>`;
+  }).join('') + `<li class="${upto >= STEPS.length ? 'done' : ''}"><span class="box">${upto >= STEPS.length ? '✓' : ''}</span>Fin</li>`;
+}
+function near(id) { for (const s of ['n-start','n-steps','n-end']) $(s).classList.toggle('hidden', s !== id); }
+function info(title, text, tip) { $('i-title').textContent = title; $('i-text').textContent = text; $('i-tip').textContent = tip || ''; }
+// Temps passé sur chaque étape (comme dans l'appli Unity) : repère le geste le plus difficile
+let stepTimes = STEPS.map(() => 0), stepEnter = 0;
+function leaveStep() { if (cur >= 0 && cur < STEPS.length) stepTimes[cur] += Date.now() - stepEnter; }
+
+function goTo(i) {
+  leaveStep(); stepEnter = Date.now();
+  cur = i; t0 = performance.now();
+  renderList(i);
+  $('count').textContent = `Étape ${i+1} sur ${STEPS.length}`;
+  $('prog').style.width = (i / STEPS.length * 100) + '%';
+  info(`Étape ${i+1} · ${STEPS[i].t}`, STEPS[i].d, 'Astuce : ' + TIPS[i]);
+  $('guide').innerHTML = guide(i, `Étape ${i+1} : suivez les traits bleus`);
+  $('b-prev').disabled = $('b-first').disabled = i === 0;
+  $('b-next').textContent = i === STEPS.length - 1 ? 'Terminer' : 'Suivant';
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function start() {
+  click(); near('n-steps');
+  $('far-title').textContent = 'Formation pliage';
+  $('far-sub').textContent = 'Pliez votre feuille en suivant les traits bleus';
+  $('paperObj').style.display = ''; $('endObj').style.display = 'none';
+  startTime = Date.now(); clearInterval(clockTimer);
+  stepTimes = STEPS.map(() => 0); cur = -1;
+  clockTimer = setInterval(() => $('clock').textContent = fmt(Date.now() - startTime), 250);
+  goTo(0);
+}
+function next() { if (cur < 0) return; click(); if (cur < STEPS.length - 1) goTo(cur + 1); else finish(); }
+function prev() { if (cur > 0) { click(); goTo(cur - 1); } }
+function first() { if (cur > 0) { click(); goTo(0); } }
+function finish() {
+  leaveStep();
+  cur = STEPS.length; cancelAnimationFrame(raf); clearInterval(clockTimer);
+  const total = Date.now() - startTime;
+  $('t-final').textContent = fmt(total);
+  // essai n° et meilleur temps (montre la progression par la répétition)
+  let tries = 1, best = total;
+  try {
+    tries = (+localStorage.getItem('pta-tries') || 0) + 1;
+    const prevBest = +localStorage.getItem('pta-best') || 0;
+    best = prevBest ? Math.min(prevBest, total) : total;
+    localStorage.setItem('pta-tries', tries); localStorage.setItem('pta-best', best);
+  } catch (e) {}
+  $('t-try').textContent = tries > 1 ? `Essai n°${tries} · meilleur temps ${fmt(best)}` : 'Avion terminé, bravo !';
+  const slow = Math.max(...stepTimes) >= 1000 ? stepTimes.indexOf(Math.max(...stepTimes)) : -1;
+  $('t-steps').innerHTML = STEPS.map((s, i) => `<li class="${i === slow ? 'slow' : ''}"><span>${i+1}. ${s.t}${i === slow ? ' (la plus longue)' : ''}</span><span>${fmt(stepTimes[i])}</span></li>`).join('');
+  renderList(STEPS.length);
+  $('far-title').textContent = 'Avion terminé !';
+  $('far-sub').textContent = 'Toutes les étapes sont validées';
+  info('Bravo', 'Lancez votre avion, puis recommencez pour vous entraîner.');
+  near('n-end'); success();
+  $('guide').innerHTML = guide(-1, 'Avion terminé !');
+  $('paperObj').style.display = 'none'; $('endObj').style.display = 'block';
+}
+function restart() {
+  click(); cur = -1; cancelAnimationFrame(raf);
+  $('paperObj').style.display = ''; $('endObj').style.display = 'none';
+  $('far-title').textContent = 'Formation pliage';
+  $('far-sub').textContent = 'Avion en papier · 5 étapes · environ 3 minutes';
+  info('Avant de commencer', 'Posez votre feuille A4 dans le cadre en pointillés. Le modèle animé à côté montre chaque pli.');
+  renderList(-1); svg.innerHTML = still(0); $('guide').innerHTML = guide(-1); near('n-start');
+}
+
+$('b-start').addEventListener('click', start);
+$('b-next').addEventListener('click', next);
+$('b-prev').addEventListener('click', prev);
+$('b-first').addEventListener('click', first);
+$('b-end').addEventListener('click', () => { if (cur >= 0 && cur < STEPS.length) { click(); finish(); } });
+$('b-restart').addEventListener('click', restart);
+addEventListener('keydown', e => {
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON' && e.key === 'Enter') return;
+  if (e.key === 'Enter' || e.key === 'ArrowRight') { if (cur < 0) start(); else if (cur < STEPS.length) next(); }
+  if (e.key === 'ArrowLeft') prev();
+});
+
+// ---------- Caméra : tourner, zoomer, se déplacer dans la scène ----------
+const view = $('view'), world = $('world'), wins = {far: $('far'), near: $('near')};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const CAM0 = () => ({yaw: -12, pitch: -32, dist: view.clientWidth < 820 ? 900 : 220, px: 0, py: 0});
+let cam = CAM0();
+// Positions des panneaux dans la pièce (px) : le fond est loin (z négatif), le proche est près de l'utilisateur
+const POS0 = () => view.clientWidth < 820
+  ? {far: {x: -160, y: -700, z: -560, s: .95}, near: {x: -150, y: -360, z: 300, s: .8}}
+  : {far: {x: 170, y: -560, z: -560, s: 1}, near: {x: -440, y: -300, z: 200, s: .8}};
+let pos = POS0();
+const rad = d => d * Math.PI / 180;
+function place(k) {
+  const p = pos[k];
+  // Le panneau reste dans la pièce mais se tourne toujours vers l'utilisateur
+  wins[k].style.transform = `translate3d(${p.x}px,${p.y}px,${p.z}px) rotateY(${-cam.yaw}deg) rotateX(${-cam.pitch}deg) scale(${p.s})`;
+}
+function applyCam() {
+  world.style.transform = `translate(${cam.px}px,${cam.py}px) translateZ(${-cam.dist}px) rotateX(${cam.pitch}deg) rotateY(${cam.yaw}deg)`;
+  place('far'); place('near');
+}
+function layout() { cam = CAM0(); pos = POS0(); applyCam(); }
+function zoom(d) { cam.dist = clamp(cam.dist + d, -150, 1600); applyCam(); }
+
+// Glisser dans le décor : tourner / se décaler ; deux doigts : zoom
+const ptrs = new Map(); let orbit = null, pinch = 0;
+view.addEventListener('pointerdown', e => {
+  if (e.target.closest('.win, .camctl')) return;
+  view.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  orbit = {x: e.clientX, y: e.clientY, pan: e.button === 2 || e.button === 1 || e.shiftKey, c: {...cam}};
+  view.classList.add('orbit');
+  if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; pinch = Math.hypot(p[0]-q[0], p[1]-q[1]); }
+});
+view.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2) {
+    const [p, q] = [...ptrs.values()], d = Math.hypot(p[0]-q[0], p[1]-q[1]);
+    zoom((pinch - d) * 2); pinch = d; return;
+  }
+  const dx = e.clientX - orbit.x, dy = e.clientY - orbit.y;
+  if (orbit.pan) { cam.px = orbit.c.px + dx; cam.py = orbit.c.py + dy; }
+  else { cam.yaw = clamp(orbit.c.yaw + dx * .25, -75, 75); cam.pitch = clamp(orbit.c.pitch - dy * .2, -70, 5); }
+  applyCam();
+});
+const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) { orbit = null; view.classList.remove('orbit'); } };
+view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+view.addEventListener('contextmenu', e => e.preventDefault());
+view.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY * .8); }, {passive: false});
+$('z-in').addEventListener('click', () => zoom(-150));
+$('z-out').addEventListener('click', () => zoom(150));
+$('z-reset').addEventListener('click', layout);
+
+// ---------- Panneaux déplaçables et redimensionnables (souris ici, mains dans le casque) ----------
+for (const k in wins) {
+  const w = wins[k];
+  let drag = null;
+  w.querySelector('.grab').addEventListener('pointerdown', e => {
+    e.preventDefault(); w.setPointerCapture(e.pointerId);
+    drag = {mode: 'move', x: e.clientX, y: e.clientY, p: {...pos[k]}}; w.classList.add('active');
+  });
+  w.querySelector('.size').addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); w.setPointerCapture(e.pointerId);
+    drag = {mode: 'size', x: e.clientX, y: e.clientY, p: {...pos[k]}}; w.classList.add('active');
+  });
+  w.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, p = pos[k];
+    if (drag.mode === 'move') {
+      // Déplacement dans le plan de l'écran, converti en coordonnées de la pièce (profondeur conservée)
+      const f = 1000 / (1000 + cam.dist - drag.p.z * Math.cos(rad(cam.pitch)));
+      const a = rad(cam.pitch), b = rad(cam.yaw), ux = dx / f, vy = dy / f;
+      p.x = drag.p.x + ux * Math.cos(b) + vy * Math.sin(b) * Math.sin(a);
+      p.y = drag.p.y + vy * Math.cos(a);
+      p.z = drag.p.z + ux * Math.sin(b) - vy * Math.cos(b) * Math.sin(a);
+    } else {
+      p.s = clamp(drag.p.s * (1 + (dx + dy) / 2 / (w.offsetWidth * drag.p.s)), .45, 1.8);
+    }
+    place(k);
+  });
+  const end = () => { drag = null; w.classList.remove('active'); };
+  w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
+  w.querySelector('.grab').addEventListener('dblclick', () => { pos[k] = POS0()[k]; place(k); });
+}
+addEventListener('resize', applyCam);
+
+renderList(-1);
+svg.innerHTML = still(0);
+$('guide').innerHTML = guide(-1);
+layout();
+}
+</script>
+</body>
+</html>
