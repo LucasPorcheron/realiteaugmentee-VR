@@ -2039,7 +2039,7 @@ MonoBehaviour:
   grabbable: {fileID: 199958318}
   rayGrab: {fileID: 1956828403}
   minScale: 0.5
-  maxScale: 2.5
+  maxScale: 2
 --- !u!23 &199958323
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -10158,7 +10158,7 @@ MonoBehaviour:
   grabbable: {fileID: 1514468405}
   rayGrab: {fileID: 1835396641}
   minScale: 0.5
-  maxScale: 2.5
+  maxScale: 2
 --- !u!23 &1514468410
 MeshRenderer:
   m_ObjectHideFlags: 0

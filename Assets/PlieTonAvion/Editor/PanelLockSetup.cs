@@ -68,7 +68,7 @@ public static class PanelLockSetup
         var so = new SerializedObject(ray);
         so.FindProperty("_pointableElement").objectReferenceValue = null;
 
-        // pendant la saisie, le rayon s'arrête sur le plan du panneau : le curseur montre où va le coin
+        // pendant la saisie, le curseur du rayon reste sur le plan du panneau (repère visuel)
         var planeT = panel.Find("ResizePlane");
         if (planeT == null)
         {
@@ -84,6 +84,7 @@ public static class PanelLockSetup
 
         var resize = corner.GetComponent<CornerResize>();
         resize.rayGrab = ray;
+        resize.maxScale = 2f;   // comme le GrabFreeTransformer du panneau, sinon la taille saute quand on le déplace
         EditorUtility.SetDirty(resize);
     }
 

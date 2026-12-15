@@ -3,9 +3,10 @@ using UnityEngine;
 
 // Coin orange d'un panneau : on le tire pour agrandir, on le pousse vers le centre pour réduire.
 // - À la main (saisie directe) : le coin suit la main, puis revient se coller au coin quand on le lâche.
-// - De loin (rayon) : on vise le coin, on pince, puis on vise l'endroit où doit aller le coin.
-//   Ce point est calculé sur le plan du panneau ; le rayon ne déplace pas le coin lui-même
-//   (avant, il le faisait parfois partir très loin et le panneau passait d'un coup en très grand).
+// - De loin (rayon) : on vise le coin, on pince, puis on déplace le rayon. Le point qui compte est au bout
+//   du rayon, à la distance où était le coin au moment du pincement (comme un bâton tenu par la main).
+//   Le rayon ne déplace pas le coin lui-même : avant, il le faisait parfois partir très loin
+//   et le panneau passait d'un coup en très grand.
 // À mettre sur l'objet « ResizeCorner » (enfant de la racine du panneau, avec un Grabbable).
 public class CornerResize : MonoBehaviour
 {
@@ -13,13 +14,15 @@ public class CornerResize : MonoBehaviour
     public Grabbable grabbable;      // saisie à la main de ce coin
     public RayInteractable rayGrab;  // saisie au rayon de ce coin (pas reliée au Grabbable)
     public float minScale = 0.5f;    // par rapport à la taille de départ
-    public float maxScale = 2.5f;
+    public float maxScale = 2f;      // mêmes limites que le déplacement du panneau (GrabFreeTransformer)
 
     Vector3 restLocalPos;
     Quaternion restLocalRot;
     Vector3 baseScale;
     bool grabbing;
     float startDist, startScale;
+    bool rayHeld;          // le rayon tenait déjà le coin à l'image d'avant
+    float rayLength;       // distance main → coin au moment du pincement
     Vector3 rayTarget;
 
     void Awake()
@@ -57,17 +60,21 @@ public class CornerResize : MonoBehaviour
         grabbing = now;
     }
 
-    // Rayon qui tient le coin : point où il traverse le plan du panneau
+    // Rayon qui tient le coin : point au bout du rayon, à la distance du pincement
     bool RayTarget()
     {
-        if (rayGrab == null) return false;
-        foreach (var ray in rayGrab.SelectingInteractors)
+        bool held = false;
+        if (rayGrab != null)
         {
-            var r = new Ray(ray.Origin, ray.Forward);
-            if (new Plane(panel.forward, panel.position).Raycast(r, out float enter)) rayTarget = r.GetPoint(enter);
-            else if (!grabbing) rayTarget = transform.position;   // rayon parallèle au panneau : on garde le dernier point
-            return true;
+            foreach (var ray in rayGrab.SelectingInteractors)
+            {
+                if (!rayHeld) rayLength = Vector3.Distance(ray.Origin, transform.position);
+                rayTarget = ray.Origin + ray.Forward * rayLength;
+                held = true;
+                break;
+            }
         }
-        return false;
+        rayHeld = held;
+        return held;
     }
 }
