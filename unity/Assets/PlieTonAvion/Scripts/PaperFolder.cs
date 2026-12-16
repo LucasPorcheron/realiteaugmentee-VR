@@ -41,6 +41,7 @@ public class PaperFolder : MonoBehaviour
         public Vector3[] vertices;
         public bool flipped;   // ordre des sommets à inverser pour que le dessus regarde en haut
         public bool hot;
+        public bool materialsSet;   // matériaux déjà posés une première fois
     }
 
     public FoldSimulation Simulation
@@ -108,7 +109,7 @@ public class PaperFolder : MonoBehaviour
             }
             views.Add(v);
         }
-        Apply(null);
+        Apply(-1);
     }
 
     void UpdateVertices(FacetView v, Matrix4x4 m)
@@ -148,7 +149,7 @@ public class PaperFolder : MonoBehaviour
         if (sim == null) return;
         for (int j = 0; j < prog.Length; j++) prog[j] = 0f;
         float t = Time.time - modeStartTime;
-        List<int> moving = null;
+        int moving = -1;   // pli en train de bouger (coloré en bleu), -1 = aucun
         int lineFold = -1;
         modelRoot.localRotation = Quaternion.identity;
         modelRoot.localPosition = Vector3.zero;
@@ -166,7 +167,7 @@ public class PaperFolder : MonoBehaviour
                 prog[folds[k]] = Ease((t - k * foldDuration) / foldDuration);
                 if (t >= k * foldDuration && t < (k + 1) * foldDuration) cur = folds[k];
             }
-            if (t < folds.Length * foldDuration) moving = new List<int> { cur };
+            if (t < folds.Length * foldDuration) moving = cur;
             lineFold = cur;
         }
         else if (mode == Mode.Finished)
@@ -193,7 +194,9 @@ public class PaperFolder : MonoBehaviour
         }
     }
 
-    void Apply(List<int> moving)
+    // Recalcule la position de chaque morceau de papier selon l'avancement des plis (prog),
+    // et colore en bleu les morceaux qui bougent pendant le pli « moving ».
+    void Apply(int moving)
     {
         foreach (var v in views)
         {
@@ -202,11 +205,12 @@ public class PaperFolder : MonoBehaviour
             v.mesh.RecalculateNormals();
             v.mesh.RecalculateBounds();
 
-            bool hot = false;
-            if (moving != null) foreach (int j in moving) if (sim.FacetUses(v.facet, j)) hot = true;
-            if (hot != v.hot || v.renderer.sharedMaterials[0] == null)
+            // on ne change les matériaux que s'il le faut (lire sharedMaterials crée un tableau à chaque fois)
+            bool hot = moving >= 0 && sim.FacetUses(v.facet, moving);
+            if (hot != v.hot || !v.materialsSet)
             {
                 v.hot = hot;
+                v.materialsSet = true;
                 v.renderer.sharedMaterials = hot && movingMaterial != null
                     ? new[] { movingMaterial, movingMaterial }
                     : new[] { frontMaterial, backMaterial };
