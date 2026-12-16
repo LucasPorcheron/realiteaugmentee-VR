@@ -5,6 +5,7 @@ using UnityEngine;
 // Plus simple et plus fiable qu'un LineRenderer avec texture : marche avec n'importe quel matériau.
 public static class DashedLine
 {
+    // un seul matériau par couleur, réutilisé par tous les traits (au lieu d'en créer un par tiret)
     static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
     static Mesh cube;
     static Material fallback;

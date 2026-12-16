@@ -52,13 +52,14 @@ public class StepManager : MonoBehaviour
     public Color textCurrent = Color.white;
     public Color textDone = new Color(0.32f, 0.83f, 0.54f);
 
+    // Les 3 écrans du storyboard : menu de départ, étapes de pliage, fin
     enum Phase { Menu, Steps, End }
     Phase phase = Phase.Menu;
-    int current = -1;
+    int current = -1;                // étape affichée (0 à 4), -1 = aucune
     float chronoStart, stepEnterTime, finalTime;
-    float[] stepTimes;
+    float[] stepTimes;               // temps passé sur chaque étape (affiché à la fin)
 
-    public bool IsTraining => phase == Phase.Steps;
+    public bool IsTraining => phase == Phase.Steps;   // lu par TableCalibrator et ControllerShortcuts
 
     void Start()
     {
@@ -66,14 +67,21 @@ public class StepManager : MonoBehaviour
         ShowMenu();
     }
 
+    int shownSecond = -1;   // dernière seconde affichée par le chrono
+
     void Update()
     {
-        if (phase == Phase.Steps && chronoText != null)
-            chronoText.text = Format(Time.time - chronoStart);
+        // le texte du chrono n'est changé qu'une fois par seconde (pas à chaque image : moins de travail)
+        if (phase != Phase.Steps || chronoText == null) return;
+        int second = Mathf.FloorToInt(Time.time - chronoStart);
+        if (second == shownSecond) return;
+        shownSecond = second;
+        chronoText.text = Format(second);
     }
 
     // ---------- Boutons ----------
 
+    // Bouton Lancer : remet les temps à zéro, démarre le chrono, cache la poignée du cadre
     public void StartTraining()
     {
         if (phase == Phase.Steps) return;
@@ -81,11 +89,13 @@ public class StepManager : MonoBehaviour
         for (int i = 0; i < stepTimes.Length; i++) stepTimes[i] = 0f;
         phase = Phase.Steps;
         chronoStart = Time.time;
+        shownSecond = -1;
         SetActive(hideDuringTraining, false);
         ShowGroup(stepsGroup);
         GoToStep(0);
     }
 
+    // Bouton Suivant (à la dernière étape il devient « Terminer »)
     public void Next()
     {
         if (phase != Phase.Steps) return;
@@ -107,6 +117,7 @@ public class StepManager : MonoBehaviour
         GoToStep(0);
     }
 
+    // Bouton Fin, ou Suivant à la dernière étape : écran de fin, temps par étape, avion terminé
     public void FinishTraining()
     {
         if (phase != Phase.Steps) return;
@@ -153,6 +164,8 @@ public class StepManager : MonoBehaviour
         if (paper) paper.ShowFlat();
     }
 
+    // Affiche l'étape i partout : textes du panneau du fond, compteur, barre de progression,
+    // liste des étapes, animation du modèle et traits du cadre
     void GoToStep(int i)
     {
         if (current >= 0 && current < FoldingData.StepCount) LeaveStep();
@@ -172,11 +185,13 @@ public class StepManager : MonoBehaviour
         if (guide) guide.ShowStep(i);
     }
 
+    // On quitte une étape : on ajoute le temps passé dessus
     void LeaveStep()
     {
         if (current >= 0 && current < stepTimes.Length) stepTimes[current] += Time.time - stepEnterTime;
     }
 
+    // Met à jour la liste des étapes : cochée (faite), surlignée (en cours) ou normale
     void RefreshRows()
     {
         if (rows == null) return;
@@ -196,6 +211,7 @@ public class StepManager : MonoBehaviour
         }
     }
 
+    // Texte de l'écran de fin : temps de chaque étape et étape la plus longue
     string Detail()
     {
         int slowest = 0;
@@ -216,6 +232,7 @@ public class StepManager : MonoBehaviour
         else progressFill.rectTransform.anchorMax = new Vector2(v, progressFill.rectTransform.anchorMax.y);
     }
 
+    // N'affiche qu'un seul groupe de boutons sur le panneau proche
     void ShowGroup(GameObject g)
     {
         if (startGroup) startGroup.SetActive(g == startGroup);
@@ -234,6 +251,7 @@ public class StepManager : MonoBehaviour
         foreach (var g in list) if (g) g.SetActive(on);
     }
 
+    // 75 secondes -> « 1:15 »
     static string Format(float seconds)
     {
         int s = Mathf.Max(0, Mathf.FloorToInt(seconds));
