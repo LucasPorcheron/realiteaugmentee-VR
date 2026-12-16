@@ -29,8 +29,13 @@ public static class PanelLockSetup
     public static void Run()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) { EditorApplication.delayCall += Run; return; }
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        var scene = EditorSceneManager.OpenScene("Assets/Scenes/PlieTonAvion.unity", OpenSceneMode.Single);
+        // scène déjà ouverte : on travaille dessus (pas de fenêtre « enregistrer ? »)
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        if (scene.path != "Assets/Scenes/PlieTonAvion.unity")
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            scene = EditorSceneManager.OpenScene("Assets/Scenes/PlieTonAvion.unity", OpenSceneMode.Single);
+        }
         EditorPrefs.SetBool(DoneKey, true);
 
         var root = GameObject.Find("PlieTonAvion");
@@ -51,6 +56,11 @@ public static class PanelLockSetup
         }
         foreach (var name in new[] { "FarPanel", "NearPanel", "TableAnchor" })
             FixMoveRay(root.transform.Find(name + "/RayGrab").GetComponent<RayInteractable>());
+        // cadre de la feuille : saisies main + rayon désactivées, poignée cachée
+        var frame = root.transform.Find("TableAnchor");
+        parts.Add(frame.Find("ISDK_HandGrabInteraction").gameObject);
+        parts.Add(frame.Find("RayGrab").gameObject);
+        panelLock.frameHandle = frame.Cast<Transform>().First(t => t.name.StartsWith("Handle")).gameObject;
         panelLock.grabParts = parts.ToArray();
         AddLockButton(manager, panelLock);
         EditorUtility.SetDirty(panelLock);
